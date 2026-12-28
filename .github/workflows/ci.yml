@@ -1,0 +1,127 @@
+name: DevSecOps
+
+on:
+  push:
+    branches: [main, 'lab/**']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/install-tool.sh gitleaks
+      - name: "Gate 1 - aucun secret"
+        run: |
+          mkdir -p reports
+          "$HOME/bin/gitleaks" git . --redact --report-format json --report-path reports/gitleaks.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rapport-gitleaks
+          path: reports/
+
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: "Gate 2 - tests"
+        run: mvn -B verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-jar
+          path: target/app.jar
+          if-no-files-found: error
+
+  container:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: app-jar
+          path: target
+      - run: bash scripts/install-tool.sh trivy && bash scripts/install-tool.sh syft
+      - name: "Gate 3 - configuration Dockerfile"
+        run: '"$HOME/bin/trivy" config --severity HIGH,CRITICAL --exit-code 1 Dockerfile'
+      - run: docker build -t devsecops-lab:ci .
+      - name: "Intégrité - le JAR de l'image est le JAR testé"
+        run: |
+          attendu=$(sha256sum target/app.jar | cut -d' ' -f1)
+          obtenu=$(docker run --rm --entrypoint sha256sum devsecops-lab:ci /app/app.jar | cut -d' ' -f1)
+          test "$attendu" = "$obtenu"
+      - name: Rapport de vulnérabilités et SBOM
+        run: |
+          mkdir -p reports
+          "$HOME/bin/trivy" image --severity HIGH,CRITICAL --format table --output reports/trivy-image.txt devsecops-lab:ci
+          "$HOME/bin/syft" devsecops-lab:ci -o cyclonedx-json=reports/sbom.cdx.json
+      - name: "Gate 4 - aucune CVE critique corrigeable"
+        run: '"$HOME/bin/trivy" image --severity CRITICAL --ignore-unfixed --exit-code 1 devsecops-lab:ci'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rapports-conteneur
+          path: reports/
+
+  provenance:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [secrets, build, container]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: app-jar
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: app.jar
+
+  delivery:
+    needs: provenance
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: app-jar
+      - name: "Gate 5 - provenance vérifiée"
+        run: |
+          verifier() {
+            gh attestation verify "$1" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
+              --source-ref refs/heads/main
+          }
+          verifier app.jar
+          cp app.jar modifie.jar && echo x >> modifie.jar
+          if verifier modifie.jar; then
+            echo "Erreur : le JAR modifié a été accepté" >&2; exit 1
+          fi
+          echo "JAR modifié rejeté, comme attendu"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: livraison-verifiee
+          path: app.jar

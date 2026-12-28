@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+# Règle de laboratoire : détecte uniquement nos secrets FICTIFS
+[[rules]]
+id = "lab-fake-secret"
+description = "Secret fictif de laboratoire"
+regex = '''LAB_SECRET_[A-Z0-9]{16}'''
+keywords = ["lab_secret_"]
