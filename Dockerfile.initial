@@ -1,5 +1,5 @@
 # Version initiale (partie 1) : sert uniquement à la comparaison "avant"
-FROM maven:3.9-eclipse-temurin-21
+FROM maven:3.10.0-eclipse-temurin-27
 WORKDIR /app
 COPY pom.xml .
 COPY src ./src
