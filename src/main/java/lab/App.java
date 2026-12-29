@@ -26,7 +26,7 @@ public class App {
                 }
                 byte[] body = health().getBytes();
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
-                exchange.sendResponseHeaders(200, body.length);
+                exchange.sendResponseHeaders(201, body.length);
                 exchange.getResponseBody().write(body);
             }
         });
