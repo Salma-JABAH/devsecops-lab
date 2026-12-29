@@ -1,7 +1,8 @@
-# Version volontairement faible : sert uniquement à la comparaison "avant"
+# Version initiale (partie 1) : sert uniquement à la comparaison "avant"
 FROM maven:3.9-eclipse-temurin-21
 WORKDIR /app
-COPY . .
-RUN mvn -B -q package
+COPY pom.xml .
+COPY src ./src
+RUN mvn -B clean package
 EXPOSE 8080
-CMD ["java", "-jar", "target/app.jar"]
+CMD ["java", "-jar", "target/tasks.jar"]

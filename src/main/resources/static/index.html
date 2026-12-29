@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SecureTasks</title><link rel="stylesheet" href="style.css"></head><body>
+<p id="msg" role="alert"></p>
+<div id="gate">
+<section class="promo"><p class="brand" data-icon="shield">SecureTasks</p>
+<div><h1>Planifiez et suivez vos tâches <em>en toute sécurité</em></h1><p>Le suivi des contrôles DevSecOps de votre chaîne logicielle.</p>
+<ul><li data-icon="list">Tâches par domaine et priorité</li><li data-icon="shield">Accès protégé par rôles</li><li data-icon="grid">Statistiques en direct</li></ul></div>
+<small>ENSET Mohammedia · Sécurité des applications</small></section>
+<form id="login"><h2>Bon retour</h2><p class="muted">Connectez-vous pour accéder à votre espace.</p>
+<label>Identifiant <input name="u" required autocomplete="username"></label><label>Mot de passe <input name="p" type="password" required></label><button>Se connecter</button></form></div>
+<div id="app" hidden>
+<nav><p class="brand" data-icon="shield">SecureTasks</p>
+<button data-view="dash" data-icon="grid">Tableau de bord</button><button data-view="tasks" data-icon="list">Mes tâches</button>
+<button data-view="form" data-icon="plus">Nouvelle tâche</button><button data-view="profile" data-icon="user">Mon profil</button>
+<button data-view="admin" data-icon="gear" class="admin">Administration</button></nav>
+<main>
+<header><button id="menu" class="round" data-icon="list" aria-label="Menu"></button><button id="theme" class="round push" data-icon="moon" aria-label="Thème"></button><button id="logout" class="round" data-icon="out" aria-label="Déconnexion"></button><span id="initial" class="avatar"></span><div><b id="who"></b><span id="role" class="pill"></span></div></header>
+<div class="content">
+<section id="dash"><div class="card hello"><div><h2 id="hello"></h2><p id="summary" class="muted"></p></div><span id="today" class="muted"></span></div>
+<div id="stats"></div><h3>Statistiques</h3>
+<div class="two"><div class="card"><h4>Répartition par statut</h4><div class="donut"><div id="donut"></div><ul id="legend"></ul></div></div>
+<div class="card"><h4>Priorités</h4><div id="prio-bars"></div></div><div class="card"><h4>Domaines</h4><div id="cat-bars"></div></div>
+<div class="card"><h4>7 derniers jours</h4><div id="week"></div></div></div>
+<h3>Dernières tâches</h3><div class="card scroll"><table><thead><tr><th>#</th><th>Titre</th><th>Priorité</th><th>Statut</th><th>Créée le</th></tr></thead><tbody id="recent"></tbody></table></div></section>
+<section id="tasks"><div class="title"><div><h1>Mes tâches</h1><p class="muted">Suivez l’état de vos contrôles.</p></div><button id="new" type="button">+ Nouvelle tâche</button></div>
+<div id="chips"></div><div class="card scroll"><table><thead><tr><th>#</th><th>Titre</th><th>Domaine</th><th>Priorité</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section id="form" class="narrow"><h1 id="form-title">Nouvelle tâche</h1>
+<form id="task" class="card"><label>Titre <input name="title" maxlength="100" required placeholder="Ex : corriger une alerte Semgrep"></label>
+<fieldset class="choices four" id="f-category"><legend>Domaine</legend></fieldset><fieldset class="choices" id="f-priority"><legend>Priorité</legend></fieldset><fieldset class="choices" id="f-status"><legend>Statut</legend></fieldset>
+<label>Description <textarea name="description" maxlength="500" rows="4"></textarea></label><div class="end"><button type="button" id="cancel" class="ghost">Annuler</button><button>Enregistrer</button></div></form></section>
+<section id="profile"><h1>Mon profil</h1><div class="profile"><aside class="card center"><span id="avatar" class="avatar big"></span><h2 id="p-name"></h2><p id="p-user" class="muted"></p>
+<label>Profil complété : <b id="p-pct"></b><progress id="p-bar" max="4" value="0"></progress></label></aside>
+<div><form id="profile-form" class="card"><h4>Informations</h4><div class="two"><label>Nom complet <input name="fullName" maxlength="80"></label><label>E-mail <input name="email" type="email" maxlength="120"></label>
+<label>Téléphone <input name="phone" maxlength="20" pattern="[0-9+ ]*"></label><label>Ville <input name="city" maxlength="60"></label></div><button>Enregistrer</button></form>
+<form id="account" class="card"><h4>Sécurité</h4><label>Identifiant <input name="username" required pattern="[A-Za-z0-9._\-]{3,30}"></label><label>Mot de passe actuel <input name="currentPassword" type="password" required></label>
+<label>Nouveau mot de passe (vide = inchangé) <input name="newPassword" type="password" minlength="8" maxlength="64" autocomplete="new-password"></label><button>Modifier mes accès</button></form></div></div></section>
+<section id="admin" class="narrow"><h1>Administration</h1><div class="card"><h4>Nettoyage</h4><p class="muted">Supprimer toutes les tâches terminées.</p><button id="purge" class="danger">Supprimer les tâches terminées</button></div></section>
+</div></main></div>
+<dialog id="confirm"><form method="dialog"><h4>Confirmer la suppression</h4><p id="c-text"></p><div class="end"><button value="no" class="ghost" autofocus>Annuler</button><button value="yes" class="danger">Supprimer</button></div></form></dialog>
+<script src="app.js"></script></body></html>

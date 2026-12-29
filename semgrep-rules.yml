@@ -1,0 +1,9 @@
+rules:
+  - id: sql-concatenation
+    languages: [java]
+    severity: ERROR
+    message: Requête SQL construite par concaténation (injection SQL possible).
+    patterns:
+      - pattern-either:
+          - pattern: $EM.createNativeQuery($A + $B, ...)
+          - pattern: $EM.createQuery($A + $B, ...)

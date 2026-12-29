@@ -1,7 +1,9 @@
 target/
-reports/
+.env
 .idea/
 *.iml
-.env
+.DS_Store
+reports/
+preuve/
 *.pem
 *.key

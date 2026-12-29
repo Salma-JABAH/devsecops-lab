@@ -4,7 +4,7 @@ New-Item -ItemType Directory -Force reports | Out-Null
 function Etape($nom) { Write-Host "`n=== $nom ===" -ForegroundColor Cyan }
 function Resultat { if ($LASTEXITCODE -eq 0) { Write-Host "OK" -ForegroundColor Green } else { Write-Host "ECHEC (code $LASTEXITCODE)" -ForegroundColor Red } }
 
-if (-not (Test-Path target\app.jar)) { Write-Host "Lancez d'abord Maven verify dans IntelliJ." -ForegroundColor Red; exit 1 }
+if (-not (Test-Path target\tasks.jar)) { Write-Host "Lancez d'abord Maven verify dans IntelliJ." -ForegroundColor Red; exit 1 }
 
 Etape "1. Secrets (Gitleaks)"
 gitleaks git . --redact --report-format json --report-path reports/gitleaks.json; Resultat
@@ -15,9 +15,11 @@ docker build -t lab:apres . ; Resultat
 
 Etape "3. Fonctionnement"
 docker rm -f labtest 2>$null | Out-Null
-docker run -d --name labtest -p 8080:8080 lab:apres | Out-Null
-Start-Sleep -Seconds 5
-curl.exe -sf http://localhost:8080/health; Resultat
+$env:APP_USER_PASSWORD = [guid]::NewGuid().ToString("N")
+$env:APP_ADMIN_PASSWORD = [guid]::NewGuid().ToString("N")
+docker run -d --name labtest -p 127.0.0.1:8080:8080 -e APP_USER_PASSWORD -e APP_ADMIN_PASSWORD lab:apres | Out-Null
+Start-Sleep -Seconds 20
+curl.exe -sf -o NUL http://localhost:8080/; Resultat
 Write-Host "Utilisateur du conteneur :"; docker exec labtest id
 docker rm -f labtest | Out-Null
 

@@ -28,6 +28,23 @@ jobs:
           name: rapport-gitleaks
           path: reports/
 
+  sast:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pipx install semgrep==1.190.0
+      - name: "Gate SAST - aucune alerte Semgrep"
+        run: |
+          mkdir -p reports
+          semgrep scan --config p/java --config p/secrets --config semgrep-rules.yml --error --json-output=reports/semgrep.json src
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rapport-semgrep
+          path: reports/
+
   build:
     runs-on: ubuntu-24.04
     steps:
@@ -44,7 +61,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-jar
-          path: target/app.jar
+          path: target/tasks.jar
           if-no-files-found: error
 
   container:
@@ -64,9 +81,17 @@ jobs:
       - run: docker build -t devsecops-lab:ci .
       - name: "Intégrité - le JAR de l'image est le JAR testé"
         run: |
-          attendu=$(sha256sum target/app.jar | cut -d' ' -f1)
+          attendu=$(sha256sum target/tasks.jar | cut -d' ' -f1)
           obtenu=$(docker run --rm --entrypoint sha256sum devsecops-lab:ci /app/app.jar | cut -d' ' -f1)
           test "$attendu" = "$obtenu"
+      - name: Test de fonctionnement du conteneur
+        run: |
+          export APP_USER_PASSWORD=$(openssl rand -hex 12) APP_ADMIN_PASSWORD=$(openssl rand -hex 12)
+          docker run -d --name app -p 127.0.0.1:8080:8080 -e APP_USER_PASSWORD -e APP_ADMIN_PASSWORD devsecops-lab:ci
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:8080/ && break; sleep 2; done
+          curl -sf -o /dev/null http://localhost:8080/ || { docker logs app; exit 1; }
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/tasks)" = 401
+          docker rm -f app
       - name: Rapport de vulnérabilités et SBOM
         run: |
           mkdir -p reports
@@ -82,7 +107,7 @@ jobs:
 
   provenance:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [secrets, build, container]
+    needs: [secrets, sast, build, container]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -94,7 +119,7 @@ jobs:
           name: app-jar
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: app.jar
+          subject-path: tasks.jar
 
   delivery:
     needs: provenance
@@ -115,8 +140,8 @@ jobs:
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
               --source-ref refs/heads/main
           }
-          verifier app.jar
-          cp app.jar modifie.jar && echo x >> modifie.jar
+          verifier tasks.jar
+          cp tasks.jar modifie.jar && echo x >> modifie.jar
           if verifier modifie.jar; then
             echo "Erreur : le JAR modifié a été accepté" >&2; exit 1
           fi
@@ -124,4 +149,4 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: livraison-verifiee
-          path: app.jar
+          path: tasks.jar

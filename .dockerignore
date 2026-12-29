@@ -2,8 +2,9 @@
 .github
 .idea
 target/*
-!target/app.jar
+!target/tasks.jar
 reports
+preuve
 .env
 *.pem
 *.key
