@@ -19,5 +19,5 @@ public class TaskService {
     public Task create(TaskRequest r) { return repo.save(apply(new Task(), r)); }
     public Task update(Long id, TaskRequest r) { return apply(get(id), r); }
     public void delete(Long id) { repo.delete(get(id)); }
-    private Task apply(Task t, TaskRequest r) { t.update(r.title(), r.description(), r.status()); return t; }
+    private Task apply(Task t, TaskRequest r) { t.update(r.title(), r.description(), r.status()); t.classify(r.category(), r.priority()); return t; }
 }

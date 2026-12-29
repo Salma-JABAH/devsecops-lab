@@ -14,7 +14,7 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain chain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(a -> a
-                .requestMatchers("/", "/index.html", "/app.js", "/style.css", "/error").permitAll()
+                .requestMatchers("/", "/index.html", "/app.js", "/style.css", "/zellige.svg", "/error").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/api/tasks/**").hasRole("ADMIN")
                 .requestMatchers("/api/**").hasAnyRole("USER", "ADMIN")
                 .anyRequest().denyAll())
@@ -28,7 +28,7 @@ public class SecurityConfig {
     }
     @Bean PasswordEncoder encoder() { return new BCryptPasswordEncoder(); }
     @Bean
-    UserDetailsService users(PasswordEncoder enc,
+    InMemoryUserDetailsManager users(PasswordEncoder enc,
                              @Value("${app.user-password}") String userPwd,
                              @Value("${app.admin-password}") String adminPwd) {
         if (userPwd.length() < 8 || adminPwd.length() < 8)

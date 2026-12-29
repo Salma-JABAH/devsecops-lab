@@ -25,8 +25,5 @@ Frontières de confiance : F1 poste vers GitHub, F2 GitHub vers le build, F3 bui
 | Denial of service | Trop de requêtes sur l'API | Application | 2 | 2 | 4 | Limite de débit (pas encore faite) |
 | Elevation of privilege | USER supprime des données | Tâches | 2 | 2 | 4 | Rôles Spring Security, test |
 | Elevation of privilege | Token CI trop puissant | Dépôt | 2 | 3 | 6 | Permissions en lecture seule |
-| Tampering | Cache Maven ou runner compromis | Environnement de build | 1 | 3 | 3 | Runner éphémère, cache vérifié |
-| Information disclosure | Secret dans les couches de l'image | Image Docker | 2 | 3 | 6 | Build multi-étapes, `.dockerignore`, Gitleaks |
-| Tampering | Image de base vulnérable ou falsifiée | Image Docker | 2 | 3 | 6 | Version d'image épinglée, Trivy image |
 
 **Priorités :** protéger le dépôt, ne mettre aucun secret dans le code, scanner les dépendances, limiter les droits du pipeline.
